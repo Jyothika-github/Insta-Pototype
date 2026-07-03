@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ad Preferences Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0E0E12;
+    --panel: #17171D;
+    --panel-2: #1E1E26;
+    --edge: #2A2A34;
+    --text: #F2F1F6;
+    --text-dim: #9A98A8;
+    --text-faint: #66647A;
+    --accent-a: #FF6E5A;
+    --accent-b: #8B6CFF;
+    --accent-grad: linear-gradient(135deg, #FF6E5A 0%, #C767D9 50%, #8B6CFF 100%);
+    --good: #5FDDA0;
+    --radius: 20px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:'Manrope', sans-serif;
+    background:
+      radial-gradient(circle at 20% -10%, rgba(139,108,255,0.18), transparent 45%),
+      radial-gradient(circle at 90% 10%, rgba(255,110,90,0.14), transparent 40%),
+      var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:40px 16px;
+    overflow-x:hidden;
+    scrollbar-width:none; -ms-overflow-style:none;
+  }
+  body::-webkit-scrollbar{ display:none; width:0; height:0; }
+  html{ scrollbar-width:none; -ms-overflow-style:none; }
+  html::-webkit-scrollbar{ display:none; width:0; height:0; }
+  .stage{
+    display:flex;
+    gap:32px;
+    align-items:flex-start;
+    flex-wrap:wrap;
+    justify-content:center;
+    max-width:1000px;
+  }
+  .context{
+    width:280px;
+    padding-top:36px;
+  }
+  .eyebrow{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--accent-a);
+    font-weight:600;
+    margin-bottom:10px;
+  }
+  .context h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:26px;
+    line-height:1.25;
+    font-weight:700;
+    margin-bottom:14px;
+  }
+  .context p{
+    font-size:13.5px;
+    color:var(--text-dim);
+    line-height:1.6;
+    margin-bottom:18px;
+  }
+  .stepline{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    margin-top:20px;
+  }
+  .step{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:12.5px;
+    color:var(--text-faint);
+    transition:color .3s;
+  }
+  .step.active{color:var(--text);}
+  .step .dot{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--text-faint);
+    transition:all .3s;
+    flex-shrink:0;
+  }
+  .step.active .dot{background:var(--accent-a); box-shadow:0 0 0 4px rgba(255,110,90,0.15);}
+  .step.done .dot{background:var(--good);}
+
+  .phone{
+    width:320px;
+    height:640px;
+    background:var(--panel);
+    border-radius:38px;
+    border:7px solid #050506;
+    box-shadow:0 40px 80px -20px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.03);
+    position:relative;
+    overflow:hidden;
+    flex-shrink:0;
+  }
+  @media (max-width: 720px){
+    body{ align-items:flex-start; padding:20px 12px; }
+    .stage{ flex-direction:column; align-items:center; gap:20px; }
+    .context{ width:100%; max-width:320px; padding-top:0; text-align:left; }
+    .phone{
+      width:min(86vw, 300px);
+      height:min(62vh, 560px);
+      border-width:6px;
+      border-radius:32px;
+    }
+  }
+  @media (max-width: 400px){
+    .phone{
+      width:88vw;
+      height:58vh;
+    }
+  }
+  .notch{
+    position:absolute;
+    top:0; left:50%; transform:translateX(-50%);
+    width:100px; height:20px;
+    background:#050506;
+    border-radius:0 0 14px 14px;
+    z-index:50;
+  }
+  .screen{
+    position:absolute;
+    inset:0;
+    display:none;
+    flex-direction:column;
+    opacity:0;
+    animation: fadein .35s ease forwards;
+  }
+  .screen.visible{display:flex; opacity:1;}
+  @keyframes fadein{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+  .post-img img{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  z-index:0;
+}
+
+  .scr-pad{
+    padding:40px 18px 18px;
+    overflow-y:auto;
+    flex:1;
+    scrollbar-width:none;
+    -ms-overflow-style:none;
+    -webkit-overflow-scrolling:touch;
+    scroll-behavior:smooth;
+    overscroll-behavior:contain;
+  }
+  .scr-pad::-webkit-scrollbar{ display:none; width:0; height:0; }
+  .topbar{
+    display:flex; align-items:center; gap:12px;
+    padding:40px 18px 12px;
+  }
+  .back{
+    width:32px;height:32px;border-radius:50%;
+    background:var(--panel-2);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer; border:1px solid var(--edge);
+    font-size:16px; flex-shrink:0;
+    transition:background .2s;
+  }
+  .back:hover{background:var(--edge);}
+  .topbar h2{font-family:'Space Grotesk'; font-size:16px; font-weight:600;}
+
+  /* Consent screen 1 */
+  .glyph{
+    width:56px;height:56px;border-radius:16px;
+    background:var(--accent-grad);
+    display:flex;align-items:center;justify-content:center;
+    font-size:26px;
+    margin-bottom:22px;
+  }
+  .headline{
+    font-family:'Space Grotesk';
+    font-size:23px;
+    font-weight:700;
+    line-height:1.3;
+    margin-bottom:12px;
+  }
+  .sub{
+    font-size:13.5px;
+    color:var(--text-dim);
+    line-height:1.6;
+    margin-bottom:22px;
+  }
+  .card{
+    background:var(--panel-2);
+    border:1px solid var(--edge);
+    border-radius:16px;
+    padding:16px;
+    margin-bottom:12px;
+  }
+  .card-row{display:flex; gap:12px; align-items:flex-start;}
+  .card-ico{font-size:18px; margin-top:1px;}
+  .card-title{font-size:13.5px; font-weight:700; margin-bottom:3px;}
+  .card-desc{font-size:12px; color:var(--text-dim); line-height:1.5;}
+
+  .btn{
+    width:100%;
+    padding:14px;
+    border-radius:14px;
+    border:none;
+    font-family:'Manrope';
+    font-weight:700;
+    font-size:14px;
+    cursor:pointer;
+    margin-bottom:10px;
+    transition:transform .15s, opacity .15s;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn-primary{ background:var(--accent-grad); color:#0E0E12; }
+  .btn-ghost{ background:transparent; color:var(--text); border:1px solid var(--edge); }
+  .btn-text{ background:transparent; color:var(--text-dim); font-weight:600; font-size:12.5px; text-decoration:underline; text-underline-offset:3px;}
+  .footnote{ font-size:11px; color:var(--text-faint); text-align:center; margin-top:8px; line-height:1.6;}
+
+  /* Toggle list */
+  .toggle-row{
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding:16px 0;
+    border-bottom:1px solid var(--edge);
+    gap:14px;
+  }
+  .toggle-row:last-child{border-bottom:none;}
+  .toggle-label{font-size:13.5px; font-weight:700; margin-bottom:4px;}
+  .toggle-desc{font-size:11.5px; color:var(--text-dim); line-height:1.5;}
+  .switch{
+    width:44px; height:26px; border-radius:14px;
+    background:var(--edge);
+    position:relative; flex-shrink:0; cursor:pointer;
+    transition:background .25s; margin-top:2px;
+  }
+  .switch.on{background:linear-gradient(135deg,#FF6E5A,#8B6CFF);}
+  .switch::after{
+    content:''; position:absolute; top:3px; left:3px;
+    width:20px; height:20px; border-radius:50%; background:#fff;
+    transition:transform .25s;
+  }
+  .switch.on::after{transform:translateX(18px);}
+
+  /* Feed screen */
+  .feedtop{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:56px 18px 12px;
+  }
+  .logo{font-family:'Space Grotesk'; font-weight:700; font-size:19px;}
+  .post{ padding:0 0 10px; }
+  .post-head{ display:flex; align-items:center; gap:10px; padding:10px 16px 8px;}
+  .avatar{width:30px;height:30px;border-radius:50%; background:var(--accent-grad); flex-shrink:0;}
+  .avatar.plain{background:var(--panel-2); border:1px solid var(--edge);}
+  .uname{font-size:12.5px; font-weight:700;}
+  .usub{font-size:10px; color:var(--text-faint);}
+  .post-img{
+    height:150px; margin:0 16px; border-radius:12px;
+    position:relative;
+    overflow:hidden;
+    border:1px solid var(--edge);
+    display:flex; align-items:flex-end;
+    box-shadow: inset 0 -50px 40px -18px rgba(0,0,0,0.45);
+  }
+  .post-img .tag{
+    font-size:11px; color:rgba(255,255,255,0.85); font-weight:600;
+    padding:10px 12px; letter-spacing:0.02em;
+  }
+  .post-img.img-mountain{ background:
+    radial-gradient(120% 90% at 30% 15%, rgba(255,201,140,0.85), transparent 55%),
+    linear-gradient(180deg, #6B5B95 0%, #3a3660 45%, #1c1a2e 100%); }
+  .post-img.img-coffee{ background:
+    radial-gradient(80% 70% at 50% 30%, rgba(212,165,116,0.9), transparent 60%),
+    linear-gradient(160deg, #4a3428 0%, #2a1d16 100%); }
+  .post-img.img-dog{ background:
+    radial-gradient(90% 80% at 60% 20%, rgba(151,196,144,0.75), transparent 55%),
+    linear-gradient(160deg, #4d5a3a 0%, #232819 100%); }
+  .post-img.img-plate{ background:
+    radial-gradient(75% 65% at 40% 25%, rgba(233,196,106,0.8), transparent 55%),
+    linear-gradient(160deg, #5a3d2b 0%, #241a12 100%); }
+  .post-img.img-sneaker{ background:
+    radial-gradient(85% 70% at 50% 20%, rgba(255,255,255,0.18), transparent 60%),
+    linear-gradient(160deg, #2b2b38 0%, #101014 100%); }
+  .post-img.img-desk{ background:
+    radial-gradient(80% 70% at 65% 20%, rgba(139,166,255,0.55), transparent 55%),
+    linear-gradient(160deg, #2c2f4a 0%, #14151f 100%); }
+  .sponsored-img{
+    background:
+      radial-gradient(85% 70% at 40% 20%, rgba(255,110,90,0.55), transparent 55%),
+      radial-gradient(70% 60% at 80% 80%, rgba(139,108,255,0.5), transparent 55%),
+      linear-gradient(160deg, #2c2436 0%, #14121a 100%);
+  }
+  .post-actions{display:flex; gap:14px; padding:8px 16px 4px; font-size:17px; color:var(--text-dim);}
+  .post-cap{padding:0 16px; font-size:11.5px; color:var(--text-dim); line-height:1.4;}
+  .why-link{
+    margin:10px 16px 0; padding:9px 12px;
+    background:var(--panel-2); border:1px solid var(--edge); border-radius:10px;
+    font-size:11.5px; color:var(--text-dim);
+    display:flex; align-items:center; justify-content:space-between;
+    cursor:pointer;
+  }
+  .why-link:hover{border-color:var(--accent-a); color:var(--text);}
+  .sponsored-tag{font-size:10px; color:var(--text-faint); padding:0 16px; margin-top:2px;}
+
+  /* transparency screen */
+  .reason-chip{
+    display:inline-block;
+    background:var(--panel-2);
+    border:1px solid var(--edge);
+    padding:6px 12px;
+    border-radius:20px;
+    font-size:11.5px;
+    margin:0 6px 8px 0;
+  }
+  .reason-block{margin-bottom:18px;}
+  .reason-block-title{font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-faint); font-weight:700; margin-bottom:10px;}
+
+  /* confirmation */
+  .center-wrap{
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:40px 28px; text-align:center;
+  }
+  .check{
+    width:64px;height:64px;border-radius:50%;
+    background:rgba(95,221,160,0.12);
+    border:1.5px solid var(--good);
+    display:flex;align-items:center;justify-content:center;
+    font-size:28px; color:var(--good);
+    margin-bottom:20px;
+  }
+  .summary-list{width:100%; margin:18px 0; text-align:left;}
+  .summary-item{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 0; border-bottom:1px solid var(--edge); font-size:12.5px;
+  }
+  .pill{
+    font-size:10px; font-weight:700; padding:3px 9px; border-radius:20px;
+  }
+  .pill-on{background:rgba(95,221,160,0.15); color:var(--good);}
+  .pill-off{background:rgba(255,255,255,0.06); color:var(--text-faint);}
+
+  .restart{
+    position:fixed; bottom:18px; left:50%; transform:translateX(-50%);
+    font-size:11.5px; color:var(--text-faint); cursor:pointer;
+    background:var(--panel); border:1px solid var(--edge); padding:8px 16px; border-radius:20px;
+    z-index:100;
+  }
+  .restart:hover{color:var(--text);}
+
+  @media (max-width: 640px){
+    body{ padding:0; align-items:stretch; }
+    .stage{ flex-direction:column; gap:0; max-width:100%; }
+    .context{
+      width:100%;
+      padding:22px 20px 18px;
+      order:2;
+    }
+    .phone{
+      width:100vw;
+      height:100vh;
+      height:100dvh;
+      border-radius:0;
+      border:none;
+      box-shadow:none;
+      order:1;
+    }
+    .notch{ display:none; }
+    .topbar{ padding-top:22px; }
+    .feedtop{ padding-top:22px; }
+    .scr-pad{ padding-top:22px; }
+    .restart{ bottom:10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="context">
+    <div class="eyebrow">Prototype &middot; Happy path</div>
+    <h1>Ad data consent flow</h1>
+    <p>A clickable walkthrough of a clearer, DPDP-aligned way to ask for consent before using activity data to personalize ads — and make it just as easy to change your mind later.</p>
+    <div class="stepline" id="stepline">
+      <div class="step" data-s="1"><div class="dot"></div>Standalone consent prompt</div>
+      <div class="step" data-s="2"><div class="dot"></div>Choose your preference</div>
+      <div class="step" data-s="3"><div class="dot"></div>Confirmation</div>
+      <div class="step" data-s="4"><div class="dot"></div>Home feed</div>
+      <div class="step" data-s="5"><div class="dot"></div>"Why this ad?"</div>
+      <div class="step" data-s="6"><div class="dot"></div>Manage & re-save</div>
+    </div>
+  </div>
+
+  <div class="phone">
+    <div class="notch"></div>
+
+    <!-- SCREEN 1: First-run standalone consent -->
+    <div class="screen visible" id="s1">
+      <div class="scr-pad">
+        <div class="glyph">🔒</div>
+        <div class="headline">Your data, your ads</div>
+        <div class="sub">Before we personalize your ads, here's exactly what that means — separate from our general Terms, as required under India's DPDP Act.</div>
+
+        <div class="card">
+          <div class="card-row">
+            <div class="card-ico">📊</div>
+            <div>
+              <div class="card-title">What we'd use</div>
+              <div class="card-desc">Likes, follows, watch time, and searches on Instagram.</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-row">
+            <div class="card-ico">🌐</div>
+            <div>
+              <div class="card-title">What we won't do by default</div>
+              <div class="card-desc">Use off-Instagram browsing or precise location unless you separately turn these on.</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-row">
+            <div class="card-ico">↩️</div>
+            <div>
+              <div class="card-title">Change your mind anytime</div>
+              <div class="card-desc">Turning this off is exactly one tap, same as turning it on.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="padding:14px 22px 26px;">
+        <button class="btn btn-primary" onclick="go(2)">Customize my choices</button>
+        <button class="btn btn-ghost" onclick="quickAccept()">Turn on personalized ads</button>
+        <div class="footnote">You can still use Instagram fully either way. This choice only affects how relevant ads are.</div>
+      </div>
+    </div>
+
+    <!-- SCREEN 2: Granular toggles -->
+    <div class="screen" id="s2">
+      <div class="topbar">
+        <div class="back" onclick="go(1)">←</div>
+        <h2>Ad preferences</h2>
+      </div>
+      <div class="scr-pad" style="padding-top:6px;">
+        <div class="sub" style="margin-bottom:6px;">Turn each of these on or off individually. Off means you'll still see ads — just less tailored ones.</div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">Activity on Instagram</div>
+            <div class="toggle-desc">Likes, saves, follows, and watch time.</div>
+          </div>
+          <div class="switch on" id="t1" onclick="flip('t1')"></div>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">Off-Instagram activity</div>
+            <div class="toggle-desc">Sites and apps you use that share data with Meta.</div>
+          </div>
+          <div class="switch" id="t2" onclick="flip('t2')"></div>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">Interest categories</div>
+            <div class="toggle-desc">Broad topics like travel or fitness, inferred from activity.</div>
+          </div>
+          <div class="switch on" id="t3" onclick="flip('t3')"></div>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">Precise location</div>
+            <div class="toggle-desc">GPS-level location for nearby offers.</div>
+          </div>
+          <div class="switch" id="t4" onclick="flip('t4')"></div>
+        </div>
+      </div>
+      <div style="padding:14px 22px 26px;">
+        <button class="btn btn-primary" onclick="go(3)">Save preferences</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 3: Confirmation -->
+    <div class="screen" id="s3">
+      <div class="center-wrap">
+        <div class="check">✓</div>
+        <div class="headline" style="font-size:20px;" id="confirmHeadline">Preferences saved</div>
+        <div class="sub" id="confirmSub">This takes effect immediately. You can revisit this anytime from your profile — no need to find a hidden menu.</div>
+        <div class="summary-list" id="summaryList"></div>
+        <button class="btn btn-primary" style="margin-top:10px;" onclick="go(4)">Continue to Instagram</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 4: Home feed -->
+    <div class="screen" id="s4">
+      <div class="feedtop">
+        <div class="logo">Instagram</div>
+        <div style="display:flex; gap:16px; font-size:18px;">♡ ✈</div>
+      </div>
+      <div class="scr-pad" style="padding-top:6px;">
+        <div class="post" style="border-bottom:1px solid var(--edge);">
+          <div class="post-head">
+            <div class="avatar"></div>
+            <div><div class="uname">wanderlust.raj</div><div class="usub">Manali, HP</div></div>
+          </div>
+          <div class="post-img img-mountain">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTZ9Y3caQo2-buwt6IpIpWjbmBRpffy2OQmR2lWj1coji0z7EZJz3cT9n8X&s=10" alt="Manali Mountains" style="width:100%; height:100%; object-fit:cover;">
+            <span class="tag">Manali, HP</span></div>
+          <div class="post-actions">♡ 💬 ✈</div>
+          <div class="post-cap">golden hour hits different up here 🏔️</div>
+        </div>
+
+        <div class="post" style="border-bottom:1px solid var(--edge);">
+          <div class="post-head">
+            <div class="avatar"></div>
+            <div><div class="uname">thirdwave.diaries</div><div class="usub">Koramangala, Bengaluru</div></div>
+          </div>
+          <div class="post-img img-coffee">
+            <img src="https://embassyprojectsindia.com/blog/wp-content/uploads/2025/08/Koramangala-Bangalore.webp" alt="Coffee Latte Art" style="width:100%; height:100%; object-fit:cover;">
+            <span class="tag">Koramangala, Bengaluru</span></div>
+          <div class="post-actions">♡ 💬 ✈</div>
+          <div class="post-cap">new latte art unlocked ☕</div>
+        </div>
+
+        <div class="post" style="border-bottom:1px solid var(--edge);">
+          <div class="post-head">
+            <div class="avatar"></div>
+            <div><div class="uname">milo.thecorgi</div><div class="usub">Cubbon Park</div></div>
+          </div>
+          <div class="post-img img-dog">
+            <img src="https://dq1q7qkthxkc0.cloudfront.net/StaticMedia/e16c31b3-5bbe-4d96-91a1-f83984027fea.jpg" alt="Corgi Dog" style="width:100%; height:100%; object-fit:cover;">
+            <span class="tag">Cubbon Park</span></div>
+          <div class="post-actions">♡ 💬 ✈</div>
+          <div class="post-cap">good boy energy only 🐾</div>
+        </div>
+
+        <div class="post">
+          <div class="post-head">
+            <div class="avatar plain">🛍️</div>
+            <div><div class="uname">Everyday.Co</div><div class="usub sponsored-tag" style="padding:0;">Sponsored</div></div>
+          </div>
+          <div class="post-img sponsored-img">
+            <img src="https://i.ytimg.com/vi/B6tQyCH5hQM/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLDIOv2OHvr6uH1Zzv0VbJ3RdoWcBA" alt="Everyday.Co Ad" style="width:100%; height:100%; object-fit:cover;">
+            <span class="tag">Everyday.Co</span></div>
+          <div class="post-actions">♡ 💬 ✈</div>
+          <div class="post-cap">Handmade ceramics, 20% off this week.</div>
+          <div class="why-link" onclick="go(5)">
+            <span>Why am I seeing this ad?</span>
+            <span>›</span>
+          </div>
+        </div>
+
+        <div class="post" style="border-bottom:1px solid var(--edge);">
+          <div class="post-head">
+            <div class="avatar"></div>
+            <div><div class="uname">forkandframe</div><div class="usub">Indiranagar, Bengaluru</div></div>
+          </div>
+          <div class="post-img img-plate">
+            <img src="https://www.centuryregalia.live/images/century/indiranagar-bangalore.webp" alt="Sunday Brunch" style="width:100%; height:100%; object-fit:cover;">
+            <span class="tag">Indiranagar, Bengaluru</span></div>
+          <div class="post-actions">♡ 💬 ✈</div>
+          <div class="post-cap">Sunday brunch, no notes 🍽️</div>
+        </div>
+
+        <div class="post" style="border-bottom:1px solid var(--edge);">
+          <div class="post-head">
+            <div class="avatar"></div>
+            <div><div class="uname">stepcheck</div><div class="usub">Powai, Mumbai</div></div>
+          </div>
+          <div class="post-img img-sneaker">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTjS2-PGrPtQtI_PdS5vaSK4xxEg4Q0GLjwwfjlhPY9yX4_HCiqE5kSoONG&s=10" alt="Sneaker Rotation" style="width:100%; height:100%; object-fit:cover;">
+            <span class="tag">Powai, Mumbai</span></div>
+          <div class="post-actions">♡ 💬 ✈</div>
+          <div class="post-cap">rotation refresh, finally 👟</div>
+        </div>
+
+        <div class="post">
+          <div class="post-head">
+            <div class="avatar"></div>
+            <div><div class="uname">deskbydeepa</div><div class="usub">Whitefield, Bengaluru</div></div>
+          </div>
+          <div class="post-img img-desk">
+            <img src="https://www.prestigesevergreen.info/images/prestige/whitefield-bangalore-real-estate-infrastructure-and-lifestyle-guide-2025.webp" alt="New Desk Setup" style="width:100%; height:100%; object-fit:cover;">
+            <span class="tag">Whitefield, Bengaluru</span></div>
+          <div class="post-actions">♡ 💬 ✈</div>
+          <div class="post-cap">new setup, same deadlines 💻</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 5: Why this ad -->
+    <div class="screen" id="s5">
+      <div class="topbar">
+        <div class="back" onclick="go(4)">←</div>
+        <h2>About this ad</h2>
+      </div>
+      <div class="scr-pad" style="padding-top:6px;">
+        <div class="sub">This ad from <strong style="color:var(--text)">Everyday.Co</strong> was shown to you because of:</div>
+
+        <div class="reason-block">
+          <div class="reason-block-title">Based on your settings</div>
+          <span class="reason-chip">Activity on Instagram</span>
+          <span class="reason-chip">Interest: Home & living</span>
+        </div>
+        <div class="reason-block">
+          <div class="reason-block-title">Not used</div>
+          <span class="reason-chip" style="opacity:0.5;">Off-Instagram activity — off</span>
+          <span class="reason-chip" style="opacity:0.5;">Precise location — off</span>
+        </div>
+
+        <button class="btn btn-ghost" onclick="go(2, true)">Manage ad preferences</button>
+        <button class="btn btn-text" onclick="go(4)" style="display:block; text-align:center; width:100%; margin-top:4px;">Not interested in this ad</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 6 reuses s2 (edit mode) then s3 confirmation shows updated summary -->
+
+  </div>
+</div>
+
+<div class="restart" onclick="restart()">↺ Restart prototype</div>
+
+<script>
+let current = 1;
+let editMode = false; // true when screen 2/3 were reached via "Manage ad preferences"
+
+function go(n, viaManage){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('visible'));
+  document.getElementById('s'+n).classList.add('visible');
+  current = n;
+  if(n === 2 && viaManage) editMode = true;
+  if(n === 1) editMode = false;
+  updateSteps(n);
+}
+
+function updateSteps(n){
+  // when editing via "Manage ad preferences", screens 2 and 3 represent step 6, not steps 2/3
+  let stepIndex = n;
+  if(editMode && (n === 2 || n === 3)) stepIndex = 6;
+  document.querySelectorAll('.step').forEach(el=>{
+    const s = parseInt(el.dataset.s);
+    el.classList.remove('active','done');
+    if(s < stepIndex) el.classList.add('done');
+    if(s === stepIndex) el.classList.add('active');
+  });
+}
+
+function flip(id){
+  document.getElementById(id).classList.toggle('on');
+}
+
+function quickAccept(){
+  ['t1','t2','t3','t4'].forEach(id=>document.getElementById(id).classList.add('on'));
+  go(3);
+}
+
+function prefillEdit(){
+  // when arriving from "why this ad" -> manage, mark step 6 as the active label context
+  document.querySelector('.step[data-s="6"]') && document.querySelector('.step[data-s="6"]').classList.add('active');
+}
+
+document.getElementById('s2') && document.getElementById('s2').addEventListener('transitionend', ()=>{});
+
+// build summary on the way to screen 3
+const origGo = go;
+go = function(n, viaManage){
+  if(n===3){
+    const labels = {t1:'Activity on Instagram', t2:'Off-Instagram activity', t3:'Interest categories', t4:'Precise location'};
+    let html = '';
+    for(const id in labels){
+      const on = document.getElementById(id).classList.contains('on');
+      html += `<div class="summary-item"><span>${labels[id]}</span><span class="pill ${on?'pill-on':'pill-off'}">${on?'ON':'OFF'}</span></div>`;
+    }
+    document.getElementById('summaryList').innerHTML = html;
+
+    if(editMode){
+      document.getElementById('confirmHeadline').textContent = 'Preferences updated';
+      document.getElementById('confirmSub').textContent = 'Your change is live right away — no waiting, no separate approval step. This is the same ease you had when you first gave consent.';
+    } else {
+      document.getElementById('confirmHeadline').textContent = 'Preferences saved';
+      document.getElementById('confirmSub').textContent = 'This takes effect immediately. You can revisit this anytime from your profile — no need to find a hidden menu.';
+    }
+  }
+  origGo(n, viaManage);
+}
+
+function restart(){
+  ['t1','t3'].forEach(id=>document.getElementById(id).classList.add('on'));
+  ['t2','t4'].forEach(id=>document.getElementById(id).classList.remove('on'));
+  go(1);
+}
+</script>
+
+</body>
+</html>
